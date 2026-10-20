@@ -8,7 +8,7 @@ BabelDOC 是一个面向论文、课程资料和技术文档的 PDF 翻译工具
 
 <img width="2940" height="1846" alt="2026-10-27_13-29-25" src="https://github.com/user-attachments/assets/89b2f84c-53bc-449e-bb74-bd397ee35c22" />
 
-
+开发与发布流程见[私有开发与公开版本发布](docs/development-workflow.md)。
 
 ## 主要功能
 
