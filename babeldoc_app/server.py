@@ -26,7 +26,7 @@ def main():
     from .ui.app import build_ui
 
     build_ui().launch(
-        server_name="127.0.0.1",
+        server_name=os.environ.get("BABELDOC_HOST", "127.0.0.1"),
         server_port=int(os.environ.get("PORT", 7865)),
         show_error=True,
     )

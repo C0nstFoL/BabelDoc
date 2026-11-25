@@ -16,7 +16,7 @@ services:
       # 构建时使用宿主机网络，避免 build 容器 DNS 间歇性解析失败
       network: host
     container_name: babeldoc-translator
-    # 应用监听宿主机回环地址，由同机反向代理转发
+    # 使用宿主机网络，支持同机反代和 VPN 网关转发
     network_mode: host
     volumes:
       # 持久化 API 配置到本地文件（首次会自动创建，需先手动 touch 一个空文件）
@@ -33,6 +33,7 @@ services:
       - ./babeldoc_app:/app/babeldoc_app:ro
     environment:
       - TZ=Asia/Shanghai
+      - BABELDOC_HOST=${BABELDOC_HOST:-127.0.0.1}
       # 如需通过代理访问 API，可取消注释
       # - HTTP_PROXY=http://host.docker.internal:7890
       # - HTTPS_PROXY=http://host.docker.internal:7890
