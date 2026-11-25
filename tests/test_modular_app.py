@@ -8,7 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 
@@ -36,7 +36,6 @@ import sys
 import babeldoc_translator
 from babeldoc_app import engine, server
 assert 'gradio' not in sys.modules
-assert 'authlib' not in sys.modules
 assert not any(name.startswith('babeldoc_app.ui') for name in sys.modules)
 """
         subprocess.run([sys.executable, "-c", code], check=True, timeout=15)
@@ -233,60 +232,22 @@ class WorkflowTests(unittest.TestCase):
         )
 
 
-class AuthenticationTests(unittest.TestCase):
-    def test_disabled_auth_serves_ui(self):
-        with patch.object(settings, "AUTH_ENABLED", False):
-            with TestClient(server.create_app()) as client:
-                response = client.get("/", follow_redirects=False)
-                self.assertEqual(response.status_code, 200)
-                config = client.get("/config").json()
-                self.assertTrue(
-                    any(
-                        item.get("api_name") == "translate"
-                        for item in config["dependencies"]
+class ServerTests(unittest.TestCase):
+    def test_asgi_serves_ui_without_application_login(self):
+        with TestClient(server.create_app()) as client:
+            self.assertEqual(client.get("/", follow_redirects=False).status_code, 200)
+            config = client.get("/config").json()
+            self.assertTrue(
+                any(
+                    item.get("api_name") == "translate"
+                    for item in config["dependencies"]
+                )
+            )
+            for route in ("/auth/login", "/auth/callback", "/auth/logout"):
+                with self.subTest(route=route):
+                    self.assertEqual(
+                        client.get(route, follow_redirects=False).status_code, 404
                     )
-                )
-
-    def test_oidc_callback_session_and_logout(self):
-        from babeldoc_app import auth
-
-        with (
-            patch.object(settings, "AUTH_ENABLED", True),
-            patch.object(settings, "OIDC_ISSUER", "https://identity.invalid"),
-            patch.object(settings, "OIDC_CLIENT_ID", "test-client"),
-            patch.object(settings, "OIDC_CLIENT_SECRET", "test-secret"),
-            patch.object(settings, "APP_BASE_URL", "http://testserver"),
-            patch.object(
-                auth.oauth.oidc,
-                "authorize_access_token",
-                AsyncMock(
-                    return_value={"userinfo": {"sub": "test-user", "name": "Test"}}
-                ),
-            ),
-            patch.object(
-                auth.oauth.oidc, "load_server_metadata", AsyncMock(return_value={})
-            ),
-        ):
-            with TestClient(server.create_app()) as client:
-                response = client.get("/", follow_redirects=False)
-                self.assertEqual(response.status_code, 307)
-                self.assertEqual(response.headers["location"], "/auth/login")
-                response = client.get("/auth/callback", follow_redirects=False)
-                self.assertEqual(response.status_code, 307)
-                self.assertEqual(client.get("/").status_code, 200)
-                self.assertEqual(client.get("/config").status_code, 200)
-                client.get("/auth/logout", follow_redirects=False)
-                self.assertEqual(
-                    client.get("/", follow_redirects=False).status_code, 307
-                )
-
-    def test_incomplete_auth_settings_fail_before_ui_construction(self):
-        with (
-            patch.object(settings, "AUTH_ENABLED", True),
-            patch.object(settings, "OIDC_ISSUER", ""),
-        ):
-            with self.assertRaisesRegex(SystemExit, "OIDC_ISSUER"):
-                server.create_app()
 
 
 if __name__ == "__main__":

@@ -5,7 +5,6 @@ annotated-types==0.8.0
 anyio==4.15.1
 attrs==26.1.0
 audioop-lts==0.2.2
-Authlib==1.9.1
 BabelDOC==0.6.4
 backports.zstd==1.8.0
 bitarray==3.12.3
@@ -42,11 +41,9 @@ hyperscan==0.9.1
 idna==3.20
 ImageIO==2.38.1
 img2pdf==0.6.3
-itsdangerous==2.2.0
 Jinja2==3.1.6
 jiter==0.17.0
 joblib==1.6.0
-joserfc==1.7.7
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 lazy-loader==0.6

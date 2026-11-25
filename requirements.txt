@@ -2,8 +2,6 @@
 -c constraints.txt
 gradio==6.30.0
 babeldoc==0.6.4
-authlib==1.9.1
-itsdangerous==2.2.0
 ocrmypdf==17.13.0
 # BabelDOC imports BitStream, which is absent in bitstring 5.0.0.
 bitstring==4.3.1

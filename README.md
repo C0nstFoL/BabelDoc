@@ -20,7 +20,6 @@ BabelDOC 是一个面向论文、课程资料和技术文档的 PDF 翻译工具
 - **实时任务状态**：查看翻译阶段、耗时、进度和模型响应状态。
 - **历史任务管理**：在线预览、下载或删除过去的原文与译文。
 - **跨平台部署**：支持 Docker，也支持 Linux 和 Windows 本地运行。
-- **可选登录保护**：可通过任意兼容 OpenID Connect 的身份提供商启用登录认证。
 
 ## 快速开始
 
@@ -35,6 +34,8 @@ docker compose up -d --build
 ```
 
 打开 <http://localhost:7865>，在“管理预设”中填写 API Key、Base URL 和模型名称，即可开始翻译。
+
+服务仅监听 `127.0.0.1`。通过域名访问时，由同机反向代理将请求转发到 `http://127.0.0.1:7865`，并在入口对页面、API 和文件下载统一实施登录保护。
 
 修改配置或程序后，可使用以下命令管理服务：
 
@@ -88,20 +89,7 @@ New-Item -ItemType File -Force .babeldoc_config.json, .babeldoc_history.json
 New-Item -ItemType Directory -Force outputs
 ```
 
-4. 如需启用 OIDC 登录，在项目根目录创建 `.env`：
-
-```dotenv
-AUTH_ENABLED=false
-OIDC_ISSUER=<身份提供商地址>
-OIDC_CLIENT_ID=
-OIDC_CLIENT_SECRET=
-APP_BASE_URL=http://localhost:7865
-SESSION_SECRET=请替换为随机字符串
-```
-
-不启用认证时保持 `AUTH_ENABLED=false` 即可。
-
-5. 构建并启动：
+4. 构建并启动：
 
 ```powershell
 docker compose up -d --build
@@ -172,10 +160,6 @@ Windows 本地运行不使用 Linux 专用的 `start.sh`。通过 `start.bat` �
 - `outputs/`：原文与译文 PDF
 
 `.babeldoc_config.json` 包含 API Key，Key 仅经过简单编码存储，**不是加密**。这些文件已被 [.gitignore](.gitignore) 排除，请勿提交到 Git、上传网盘或分享给他人。备份或迁移实例时，请一并保存上述文件和目录。
-
-认证由环境变量 `AUTH_ENABLED` 控制，默认关闭。启用时需配置任意兼容 OpenID Connect 的身份提供商，并填写 `OIDC_ISSUER`、`OIDC_CLIENT_ID`、`OIDC_CLIENT_SECRET`、`APP_BASE_URL` 和 `SESSION_SECRET`。`OIDC_ISSUER` 应指向身份提供商的 issuer 地址，应用会从其标准 `.well-known/openid-configuration` 端点发现认证配置。
-
-身份提供商中的回调地址应设为 `${APP_BASE_URL}/auth/callback`；更新 `.env` 后需重新创建 Docker 容器以载入环境变量。实际域名只保存在未纳入 Git 的 `.env` 中。
 
 ## 故障排查
 

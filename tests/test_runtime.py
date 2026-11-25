@@ -45,14 +45,16 @@ class RuntimeTests(unittest.TestCase):
 
     def test_native_and_asgi_startup_reject_old_gradio_before_ui_import(self):
         versions = {"gradio": "4.44.1", "bitstring": "4.3.1"}
-        with (
-            patch.object(runtime, "version", side_effect=versions.__getitem__),
-            patch.object(server.settings, "AUTH_ENABLED", False),
-        ):
+        with patch.object(runtime, "version", side_effect=versions.__getitem__):
             for start in (server.main, server.create_app):
                 with self.subTest(start=start.__name__):
                     with self.assertRaisesRegex(SystemExit, "gradio: installed 4.44.1"):
                         start()
+
+    def test_legacy_auth_deployment_cannot_restart_without_login(self):
+        with patch.dict("os.environ", {"AUTH_ENABLED": "true"}):
+            with self.assertRaisesRegex(SystemExit, "Verify gateway authentication"):
+                server.main()
 
 
 if __name__ == "__main__":

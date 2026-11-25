@@ -6,7 +6,7 @@
 
 | 模块 | 职责 |
 | --- | --- |
-| [settings.py](../babeldoc_app/settings.py) | 环境变量与项目根目录下的数据路径 |
+| [settings.py](../babeldoc_app/settings.py) | 项目根目录下的数据路径 |
 | [presets.py](../babeldoc_app/presets.py) | 模型预设读写、密钥编码与摘要 |
 | [model_api.py](../babeldoc_app/model_api.py) | 连通性、性能、思考与推理深度测试 |
 | [preflight.py](../babeldoc_app/preflight.py) | 上传文件检查、页数及用量估算 |
@@ -15,7 +15,6 @@
 | [progress.py](../babeldoc_app/progress.py) | 原生进度事件与日志 HTML |
 | [engine.py](../babeldoc_app/engine.py) | BabelDOC 调用、OCR、子进程事件协议与终止监督 |
 | [tasks.py](../babeldoc_app/tasks.py) | 后台任务生命周期、结果入库与浏览器进度轮询 |
-| [auth.py](../babeldoc_app/auth.py) | OIDC 路由、会话与认证中间件 |
 | [server.py](../babeldoc_app/server.py) | ASGI 应用创建和 HTTP 服务启动 |
 | [runtime.py](../babeldoc_app/runtime.py) | 固定依赖版本检查，以及部署前翻译/OCR API 和实际界面构建验证 |
 | [ui/](../babeldoc_app/ui/) | 页面布局、具名组件容器、预设回调及各区域事件注册 |
@@ -28,7 +27,8 @@
 - `tasks.py` 启动后台线程，再由 `engine.py` 启动独立进程组。子进程经兼容入口的 `--translation-worker` 分支执行，只导入执行层；任务配置通过 stdin 传递，密钥不进入命令行。
 - 共享状态只在 `state.py` 创建一次。可重新赋值的运行进程引用通过 `state` 模块访问，避免模块拆分后停止按钮与监督线程读取不同引用。
 - 浏览器刷新或离开页面只结束进度轮询，后台任务与历史输出继续保留。输出文件由历史记录的两次点击删除流程显式清理。
-- `.babeldoc_config.json`、`.babeldoc_history.json` 和 `outputs/` 始终位于项目根目录；不会因 Python 文件移动而改变数据位置。认证环境变量仍由私有部署配置提供。
+- `.babeldoc_config.json`、`.babeldoc_history.json` 和 `outputs/` 位于项目根目录。
+- 启动入口仅监听回环地址。域名入口的访问控制由反向代理负责。
 
 ## 部署与验证
 
@@ -46,4 +46,4 @@ docker compose up -d --build --force-recreate babeldoc
 python -m unittest discover -s tests -v
 ```
 
-回归覆盖独立翻译进程与 OCR 快速停止、进度和结果协议、真实子进程入口、导入边界、原数据路径、预设持久化、历史下载与删除、清空及恢复进度、界面事件绑定，以及无认证访问和模拟 OIDC 会话。模拟认证与翻译协议不代表真实账号登录或完整 PDF 翻译验收。
+回归覆盖独立翻译进程与 OCR 快速停止、进度和结果协议、真实子进程入口、导入边界、原数据路径、预设持久化、历史下载与删除、清空及恢复进度、界面事件绑定、后端页面加载和旧登录路由移除。域名登录与完整 PDF 翻译需要通过部署入口验收。
