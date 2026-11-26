@@ -20,6 +20,7 @@ from .progress import (
 )
 from .settings import CONFIG_DIR
 from .state import (
+    _KILL_SIGNAL,
     _signal_translation_process,
     _stop_event,
     _task_lock,
@@ -222,7 +223,7 @@ def _run_isolated_translation(options):
                     proc.poll() is not None
                     or time.monotonic() - stop_started >= _STOP_GRACE_SECONDS
                 ):
-                    _signal_translation_process(proc, signal.SIGKILL)
+                    _signal_translation_process(proc, _KILL_SIGNAL)
                     proc.wait()
                     raise asyncio.CancelledError()
             try:
@@ -257,7 +258,7 @@ def _run_isolated_translation(options):
         return result
     finally:
         # 同时回收 OCR、BabelDOC 派生的子进程；确认退出后才允许启动新任务。
-        _signal_translation_process(proc, signal.SIGKILL)
+        _signal_translation_process(proc, _KILL_SIGNAL)
         proc.wait()
         if not proc.stdin.closed:
             proc.stdin.close()

@@ -8,6 +8,7 @@ import threading
 # ---- 停止机制 ---- #
 _stop_event = threading.Event()
 _running_process: subprocess.Popen | None = None
+_KILL_SIGNAL = getattr(signal, "SIGKILL", signal.SIGTERM)
 
 # ---- 后台任务全局状态 ----
 # 翻译在独立线程中运行，状态写入这个全局字典，
@@ -39,7 +40,22 @@ _task_lock = threading.Lock()
 
 
 def _signal_translation_process(proc, sig):
-    """所有翻译/OCR 子进程共享独立进程组，避免留下阻塞线程或 OCR 孤儿。"""
+    """结束翻译进程以及它启动的 OCR 等子进程。"""
+    if os.name == "nt":
+        import psutil
+
+        try:
+            worker = psutil.Process(proc.pid)
+            descendants = worker.children(recursive=True)
+        except psutil.NoSuchProcess:
+            return
+        for process in [*reversed(descendants), worker]:
+            try:
+                process.kill()
+            except psutil.NoSuchProcess:
+                pass
+        return
+
     try:
         os.killpg(proc.pid, sig)
     except ProcessLookupError:

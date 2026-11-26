@@ -153,3 +153,9 @@
 - 描述：用户反馈 Windows 部署时 Gradio 4.44 与历史表格不兼容。原启动脚本只检查模块能否导入，已有旧版本也会跳过安装；未创建虚拟环境的 `start` 路径还可能使用全局 Python。历史表格依赖新版 `static_columns`、`show_search`、`pinned_columns` 等接口。
 - 修复：Windows 启动统一使用项目 `.venv`，逐项检查直接依赖的固定版本，缺失或版本不符时按 `requirements.txt` 自动修复；启动前执行 `pip check`、BitStream 操作、翻译/OCR API 与实际界面构建检查。手动及 ASGI 启动在导入界面前阻止不匹配的依赖，输出实际版本、要求版本和修复命令；Docker 构建同步执行运行环境及界面检查。补充 Windows 排错步骤，保留批处理 CRLF 换行。
 - 验证：4 项环境检查回归通过，覆盖固定版本、旧 Gradio 4.44.1、缺失依赖、手动及 ASGI 启动拦截；完整 21 项回归、真实界面构建、翻译/OCR API、`pip check`、静态检查与批处理 CRLF 检查通过。Docker 复用已验证的原镜像依赖更新应用层后重新创建容器，新镜像与运行容器检查通过，Gradio 为 6.30.0，本机首页 HTTP 307、登录入口 HTTP 302。常规全量构建在重新下载系统包时主动中止，不计作全新依赖安装验证；Windows 实机操作及完整 PDF 翻译待人工复测。
+
+## BUG-029 已修复
+- 位置：[进程管理](../babeldoc_app/state.py)、[翻译引擎](../babeldoc_app/engine.py)
+- 描述：Windows 缺少 `os.killpg` 和 `signal.SIGKILL`，停止翻译或回收子进程时可能异常退出。
+- 修复：将 GitHub PR #1 的进程树终止逻辑移植到模块化代码。Windows 使用 `psutil` 先终止后代进程，再终止翻译进程，并兼容缺少 `SIGKILL` 的环境。POSIX 使用进程组终止。
+- 验证：Docker 内 21 项回归通过，包含模拟 Windows 的进程树终止、后代进程已退出以及 Linux 翻译与 OCR 进程组终止。Windows 实机验证待完成。

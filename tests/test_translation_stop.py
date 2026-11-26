@@ -10,7 +10,8 @@ import threading
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 
@@ -32,6 +33,24 @@ class TranslationProcessTests(unittest.TestCase):
             return self.popen([engine._sys.executable, "-u", "-c", script], **kwargs)
 
         return patch.object(engine.subprocess, "Popen", side_effect=start)
+
+    def test_windows_stop_kills_descendants_before_worker(self):
+        import psutil
+
+        processes = Mock()
+        worker = processes.worker
+        worker.children.return_value = [processes.child, processes.grandchild]
+        processes.grandchild.kill.side_effect = psutil.NoSuchProcess(103)
+        with (
+            patch.object(state, "os", SimpleNamespace(name="nt")),
+            patch.object(psutil, "Process", return_value=worker) as process_lookup,
+        ):
+            state._signal_translation_process(SimpleNamespace(pid=101), state._KILL_SIGNAL)
+
+        process_lookup.assert_called_once_with(101)
+        worker.children.assert_called_once_with(recursive=True)
+        kill_order = [call[0] for call in processes.mock_calls if call[0].endswith(".kill")]
+        self.assertEqual(kill_order, ["grandchild.kill", "child.kill", "worker.kill"])
 
     def test_blocked_worker_and_ocr_descendant_are_killed(self):
         ready = threading.Event()
